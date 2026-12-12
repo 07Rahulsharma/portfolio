@@ -58,9 +58,15 @@ class PortfolioHome extends StatelessWidget {
   // Add your public GitHub URL here when ready.
   static const github = '';
 
-  Future<void> open(String url) async {
+  Future<void> openProject(String url) async {
     final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) await launchUrl(uri, mode: LaunchMode.externalApplication);
+  
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+    }
   }
 
   @override
