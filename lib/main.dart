@@ -8,10 +8,7 @@ part 'project_detail_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Clean web URLs: /project/h2t-driver instead of /#/project/h2t-driver.
   usePathUrlStrategy();
-  // Load the font weights before the first frame so text is measured with the
-  // final font (avoids a font swap and cards being sized for the fallback font).
   try {
     await GoogleFonts.pendingFonts([
       for (final w in [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700, FontWeight.w800])
