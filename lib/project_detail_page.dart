@@ -1,5 +1,11 @@
 part of 'main.dart';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Project detail page (design 2 · info sidebar)
+// Left: info card (icon, name, store links, meta, tech).
+// Right: cover (when set), about, screenshots, highlights, challenges.
+// Stacks into one column below 900px.
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _ProjectDetailPage extends StatelessWidget {
   final _Project project;
@@ -119,8 +125,14 @@ class _ProjectInfoCard extends StatelessWidget {
             width: 80, height: 80,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(color: p.accentSoft, borderRadius: BorderRadius.circular(20)),
+            // App logo when available; the project icon otherwise, or if the
+            // logo file fails to load.
             child: project.iconImage != null
-                ? Image.asset(project.iconImage!, fit: BoxFit.cover)
+                ? Image.asset(project.iconImage!, fit: BoxFit.cover,
+                    frameBuilder: (context, child, frame, sync) => sync || frame != null
+                        ? child
+                        : Icon(project.icon, color: p.accent, size: 38),
+                    errorBuilder: (context, error, stack) => Icon(project.icon, color: p.accent, size: 38))
                 : Icon(project.icon, color: p.accent, size: 38),
           ),
         ),
@@ -197,22 +209,22 @@ class _ProjectStory extends StatelessWidget {
         );
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // Cover banner: shown when set; skipped for apps that have real
-      // screenshots, so no empty placeholder sits above them.
-      if (project.coverImage != null || project.screenshots.isEmpty) ...[
+      // Cover banner, only when one is set.
+      if (project.coverImage != null) ...[
         AspectRatio(
           aspectRatio: 2,
-          child: project.coverImage != null
-              ? ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(project.coverImage!, fit: BoxFit.cover))
-              : const _ImagePlaceholder(label: 'Cover image', radius: 14),
+          child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(project.coverImage!, fit: BoxFit.cover)),
         ),
         const SizedBox(height: 44),
       ],
       heading('About the project'),
       Text(project.overview ?? project.description, style: body),
-      const SizedBox(height: 44),
-      heading('Screenshots'),
-      _ScreenshotGrid(paths: project.screenshots, columns: wide ? 4 : 2),
+      // Only for projects that have screenshots.
+      if (project.screenshots.isNotEmpty) ...[
+        const SizedBox(height: 44),
+        heading('Screenshots'),
+        _ScreenshotCarousel(paths: project.screenshots, height: wide ? 440 : 360),
+      ],
       if (project.highlights.isNotEmpty) ...[
         const SizedBox(height: 44),
         heading('Highlights'),
@@ -232,8 +244,7 @@ class _ProjectStory extends StatelessWidget {
 
 class _ImagePlaceholder extends StatelessWidget {
   final String label;
-  final double radius;
-  const _ImagePlaceholder({required this.label, this.radius = 12});
+  const _ImagePlaceholder({required this.label});
   @override
   Widget build(BuildContext context) {
     final p = _Palette.of(context);
@@ -241,7 +252,7 @@ class _ImagePlaceholder extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: p.accentSoft,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: p.border),
       ),
       child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.subtle)),
@@ -249,34 +260,120 @@ class _ImagePlaceholder extends StatelessWidget {
   }
 }
 
-class _ScreenshotGrid extends StatelessWidget {
+/// Screenshots in a single horizontal row. Slides by swipe, mouse/trackpad
+/// drag, or the arrow buttons; tapping one opens a full-screen viewer.
+class _ScreenshotCarousel extends StatefulWidget {
   final List<String> paths;
-  final int columns;
-  const _ScreenshotGrid({required this.paths, required this.columns});
+  final double height;
+  const _ScreenshotCarousel({required this.paths, required this.height});
+
+  @override
+  State<_ScreenshotCarousel> createState() => _ScreenshotCarouselState();
+}
+
+class _ScreenshotCarouselState extends State<_ScreenshotCarousel> {
+  static const _gap = 14.0;
+  final _controller = ScrollController();
+  bool _canBack = false, _canForward = false;
+
+  double get _itemWidth => widget.height * 9 / 19.5;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_updateArrows);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateArrows());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _updateArrows() {
+    if (!_controller.hasClients) return;
+    final pos = _controller.position;
+    final back = pos.pixels > 1, forward = pos.pixels < pos.maxScrollExtent - 1;
+    if (back != _canBack || forward != _canForward) {
+      setState(() {
+        _canBack = back;
+        _canForward = forward;
+      });
+    }
+  }
+
+  void _slide(int direction) {
+    final pos = _controller.position;
+    final step = (pos.viewportDimension - _itemWidth).clamp(_itemWidth + _gap, double.infinity);
+    _controller.animateTo(
+      (pos.pixels + direction * step).clamp(0.0, pos.maxScrollExtent),
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final count = paths.isEmpty ? 4 : paths.length;
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: count,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns, crossAxisSpacing: 14, mainAxisSpacing: 14, childAspectRatio: 9 / 19.5,
-      ),
-      itemBuilder: (context, i) {
-        if (paths.isEmpty) return _ImagePlaceholder(label: 'Screenshot ${i + 1}');
-        return Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _showViewer(context, i),
-            child: Image.asset(paths[i], fit: BoxFit.cover),
+    final p = _Palette.of(context);
+    Widget arrow(IconData icon, String tip, bool enabled, int dir) => IconButton.outlined(
+          tooltip: tip,
+          onPressed: enabled ? () => _slide(dir) : null,
+          style: IconButton.styleFrom(
+            backgroundColor: p.surface,
+            foregroundColor: p.ink,
+            disabledBackgroundColor: p.surface,
+            disabledForegroundColor: p.strongBorder,
+            side: BorderSide(color: p.border),
           ),
+          icon: Icon(icon, size: 20),
         );
-      },
-    );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SizedBox(
+        height: widget.height,
+        child: ScrollConfiguration(
+          // Let mouse and trackpad drag the row on web/desktop as well.
+          behavior: ScrollConfiguration.of(context).copyWith(
+            dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad, PointerDeviceKind.stylus},
+            scrollbars: false,
+          ),
+          child: ListView.separated(
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            itemCount: widget.paths.length,
+            separatorBuilder: (context, i) => const SizedBox(width: _gap),
+            itemBuilder: (context, i) => SizedBox(
+              width: _itemWidth,
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _showViewer(context, i),
+                  child: Image.asset(widget.paths[i], fit: BoxFit.cover, alignment: Alignment.topCenter,
+                      // Tinted box while the image loads or if it fails.
+                      frameBuilder: (context, child, frame, sync) =>
+                          sync || frame != null ? child : const _ImagePlaceholder(label: ''),
+                      errorBuilder: (context, error, stack) => const _ImagePlaceholder(label: '')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (_canBack || _canForward) ...[
+        const SizedBox(height: 16),
+        Row(children: [
+          Text('${widget.paths.length} screenshots · drag or use the arrows',
+              style: TextStyle(fontSize: 13, color: p.subtle)),
+          const Spacer(),
+          arrow(Icons.chevron_left_rounded, 'Previous', _canBack, -1),
+          const SizedBox(width: 8),
+          arrow(Icons.chevron_right_rounded, 'Next', _canForward, 1),
+        ]),
+      ],
+    ]);
   }
 
   /// Full-screen viewer: swipe between screenshots, pinch/scroll to zoom.
@@ -287,9 +384,9 @@ class _ScreenshotGrid extends StatelessWidget {
       builder: (context) => Stack(children: [
         PageView.builder(
           controller: PageController(initialPage: initial),
-          itemCount: paths.length,
+          itemCount: widget.paths.length,
           itemBuilder: (_, i) => InteractiveViewer(
-            child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Image.asset(paths[i]))),
+            child: Center(child: Padding(padding: const EdgeInsets.all(32), child: Image.asset(widget.paths[i]))),
           ),
         ),
         Positioned(
