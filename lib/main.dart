@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +9,7 @@ part 'project_detail_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Clean web URLs: /project/h2t-driver instead of /#/project/h2t-driver.
   usePathUrlStrategy();
   // Load the font weights before the first frame so text is measured with the
   // final font (avoids a font swap and cards being sized for the fallback font).
@@ -782,7 +784,8 @@ class _CaseCard extends StatelessWidget {
               ),
             ),
             child: project.screenshots.isNotEmpty
-                ? Image.asset(project.screenshots.first, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                ? Image.asset(project.screenshots.first, fit: BoxFit.cover, alignment: Alignment.topCenter,
+                    errorBuilder: (context, error, stack) => Icon(project.icon, color: p.accent, size: 34))
                 : Icon(project.icon, color: p.accent, size: 34),
           ),
         ),
