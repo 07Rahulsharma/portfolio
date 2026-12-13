@@ -4,6 +4,7 @@ part of 'main.dart';
 // Project data (cards on the home page + detail pages at /project/<slug>)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// One numbered highlight on a project's detail page.
 class _Highlight {
   final String title, detail;
   const _Highlight(this.title, this.detail);
