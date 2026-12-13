@@ -1,5 +1,12 @@
 part of 'main.dart';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Project detail page (design 2 · info sidebar)
+// Left: info card (icon, name, store links, meta, tech).
+// Right: cover, about, screenshots, highlights, challenges.
+// Stacks into one column below 900px.
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _ProjectDetailPage extends StatelessWidget {
   final _Project project;
   final VoidCallback onToggleTheme;
@@ -196,13 +203,17 @@ class _ProjectStory extends StatelessWidget {
         );
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      AspectRatio(
-        aspectRatio: 2,
-        child: project.coverImage != null
-            ? ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(project.coverImage!, fit: BoxFit.cover))
-            : const _ImagePlaceholder(label: 'Cover image', radius: 14),
-      ),
-      const SizedBox(height: 44),
+      // Cover banner: shown when set; skipped for apps that have real
+      // screenshots, so no empty placeholder sits above them.
+      if (project.coverImage != null || project.screenshots.isEmpty) ...[
+        AspectRatio(
+          aspectRatio: 2,
+          child: project.coverImage != null
+              ? ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(project.coverImage!, fit: BoxFit.cover))
+              : const _ImagePlaceholder(label: 'Cover image', radius: 14),
+        ),
+        const SizedBox(height: 44),
+      ],
       heading('About the project'),
       Text(project.overview ?? project.description, style: body),
       const SizedBox(height: 44),
