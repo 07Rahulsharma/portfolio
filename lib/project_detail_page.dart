@@ -1,12 +1,5 @@
 part of 'main.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Project detail page (design 2 · info sidebar)
-// Left: info card (icon, name, store links, meta, tech).
-// Right: cover (when set), about, screenshots, highlights, challenges.
-// Stacks into one column below 900px.
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _ProjectDetailPage extends StatelessWidget {
   final _Project project;
   final VoidCallback onToggleTheme;
