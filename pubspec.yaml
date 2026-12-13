@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   google_fonts: ^6.2.1
   url_launcher: ^6.3.1
 
@@ -21,3 +23,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/resume.pdf
+    - assets/projects/h2t_admin/
+    - assets/projects/h2t_driver/
+    - assets/projects/united_corporate_cars/
+    - assets/projects/bigtext_board/
+    - assets/projects/miko/
+    - assets/projects/shiur_cloud/
