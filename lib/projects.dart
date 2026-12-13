@@ -156,4 +156,15 @@ const _projects = [
         _Highlight('Offline caching', 'SQLite-backed caching for offline access.'),
         _Highlight('Secure sign-in', 'Firebase Authentication.'),
       ]),
+  _Project('8 Min Daf', 'Webgarh Solutions', 'Flutter developer',
+      'Daily 8-minute Daf Yomi clips by R’ Eli Stefansky — a clear, concise synopsis of each daf, enhanced with pictures, videos and charts.',
+      ['Flutter', 'Firebase', 'AWS', 'SQLite'], Icons.menu_book_outlined,
+      playStoreUrl: 'https://play.google.com/store/apps/details?id=cloud.shiur.daf8min',
+      iconImage: 'assets/projects/eight_min_daf/icon.webp',
+      screenshots: ['assets/projects/eight_min_daf/1.jpg', 'assets/projects/eight_min_daf/2.jpg', 'assets/projects/eight_min_daf/3.jpg', 'assets/projects/eight_min_daf/4.jpg'],
+      highlights: [
+        _Highlight('Daily 8-minute clips', 'A short, clear synopsis of each day’s daf.'),
+        _Highlight('Rich media', 'Lessons enhanced with pictures, videos and charts.'),
+        _Highlight('Downloads', 'Save shiurim to the device and listen offline.'),
+      ]),
 ];
