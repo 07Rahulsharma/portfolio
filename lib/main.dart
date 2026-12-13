@@ -194,7 +194,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
     if (await canLaunchUrl(uri)) await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  void _openResume() => _open(Uri.base.resolve('assets/assets/resume.pdf').toString());
+  void _openResume() => _open(Uri.base.resolve('/assets/assets/Rahul_Sharma_Flutter_Developer_CV.pdf').toString());
 
   void _scrollTo(String id) {
     final target = _keys[id]?.currentContext;
