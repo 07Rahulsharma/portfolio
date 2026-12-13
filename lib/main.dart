@@ -9,6 +9,7 @@ part 'project_detail_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Clean web URLs: /project/h2t-driver instead of /#/project/h2t-driver.
   usePathUrlStrategy();
   // Load the font weights before the first frame so text is measured with the
   // final font (avoids a font swap and cards being sized for the fallback font).
@@ -286,7 +287,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                     child: _Process(),
                   ),
                   SizedBox(height: sectionGap),
-                  _ContactBand(key: _keys['contact'], onOpen: _open),
+                  _ContactRow(key: _keys['contact'], onOpen: _open, onResume: _openResume),
                   const _Footer(),
                 ]),
               ),
@@ -901,143 +902,99 @@ class _Process extends StatelessWidget {
 // Contact
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _ContactBand extends StatefulWidget {
+/// One-line contact strip (design 05): message on the left, then Email me,
+/// Download CV and square icon links. Wraps onto two lines on narrow screens.
+class _ContactRow extends StatelessWidget {
   final Future<void> Function(String url) onOpen;
-  const _ContactBand({super.key, required this.onOpen});
-  @override
-  State<_ContactBand> createState() => _ContactBandState();
-}
-
-class _ContactBandState extends State<_ContactBand> {
-  final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _email = TextEditingController();
-  final _message = TextEditingController();
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _email.dispose();
-    _message.dispose();
-    super.dispose();
-  }
-
-  /// No backend: opens the visitor's mail app with the message pre-filled.
-  void _send() {
-    if (!(_form.currentState?.validate() ?? false)) return;
-    final subject = 'Portfolio enquiry from ${_name.text.trim()}';
-    final body = '${_message.text.trim()}\n\n— ${_name.text.trim()} (${_email.text.trim()})';
-    widget.onOpen('mailto:${Profile.email}?subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(body)}');
-  }
+  final VoidCallback onResume;
+  const _ContactRow({super.key, required this.onOpen, required this.onResume});
 
   @override
   Widget build(BuildContext context) {
     final p = _Palette.of(context);
-    final compact = MediaQuery.sizeOf(context).width < 700;
 
-    InputDecoration field(String label) => InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(color: p.bandMuted, fontSize: 14),
-          floatingLabelStyle: TextStyle(color: p.bandMuted),
-          filled: true,
-          fillColor: p.bandField,
-          contentPadding: const EdgeInsets.all(14),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: p.bandFieldBorder)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF60A5FA), width: 1.5)),
-          errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFFCA5A5))),
-          focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFFCA5A5), width: 1.5)),
-          errorStyle: const TextStyle(color: Color(0xFFFCA5A5)),
-        );
-    const fieldText = TextStyle(color: Colors.white, fontSize: 15);
-
-    Widget link(IconData icon, String label, String url) => InkWell(
-          onTap: () => widget.onOpen(url),
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, color: Colors.white, size: 18),
-              const SizedBox(width: 10),
-              Flexible(child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500))),
-            ]),
+    Widget square({required String tooltip, required String url, required Widget child}) => Tooltip(
+          message: tooltip,
+          child: Semantics(
+            label: tooltip,
+            button: true,
+            child: InkWell(
+              onTap: () => onOpen(url),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: 44, height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: p.border),
+                ),
+                child: child,
+              ),
+            ),
           ),
         );
 
-    final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Let’s discuss your project',
-          style: TextStyle(fontSize: compact ? 28 : 36, fontWeight: FontWeight.w800, letterSpacing: -1, color: Colors.white, height: 1.15)),
-      const SizedBox(height: 14),
-      Text('I’m open to Flutter roles and product work, and usually reply within one working day.',
-          style: TextStyle(fontSize: 16, height: 1.6, color: p.bandMuted)),
-      const SizedBox(height: 24),
-      link(Icons.mail_outline, Profile.email, 'mailto:${Profile.email}'),
-      link(Icons.chat_bubble_outline, 'WhatsApp', Profile.whatsapp),
-      link(Icons.link, 'LinkedIn', Profile.linkedin),
-      if (Profile.github.isNotEmpty) link(Icons.code, 'GitHub', Profile.github),
-    ]);
-
-    final form = Form(
-      key: _form,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        TextFormField(
-          controller: _name,
-          style: fieldText,
-          cursorColor: Colors.white,
-          decoration: field('Name'),
-          textInputAction: TextInputAction.next,
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter your name' : null,
-        ),
-        const SizedBox(height: 14),
-        TextFormField(
-          controller: _email,
-          style: fieldText,
-          cursorColor: Colors.white,
-          decoration: field('Email'),
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.next,
-          validator: (v) => (v == null || !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim())) ? 'Please enter a valid email' : null,
-        ),
-        const SizedBox(height: 14),
-        TextFormField(
-          controller: _message,
-          style: fieldText,
-          cursorColor: Colors.white,
-          decoration: field('Message'),
-          minLines: 3,
-          maxLines: 6,
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Please write a short message' : null,
-        ),
-        const SizedBox(height: 16),
+    final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    final actions = Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
         FilledButton(
-          onPressed: _send,
+          onPressed: () => onOpen('mailto:${Profile.email}'),
           style: FilledButton.styleFrom(
             backgroundColor: p.accent,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+            shape: buttonShape,
             textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           ),
-          child: const Text('Send message'),
+          child: const Text('Email me'),
         ),
+        OutlinedButton(
+          onPressed: onResume,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: p.ink,
+            side: BorderSide(color: p.strongBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 18),
+            shape: buttonShape,
+            textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          ),
+          child: const Text('Download CV'),
+        ),
+        square(
+          tooltip: 'LinkedIn',
+          url: Profile.linkedin,
+          child: Text('in', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.ink, height: 1)),
+        ),
+        square(tooltip: 'WhatsApp', url: Profile.whatsapp, child: Icon(Icons.chat_bubble_outline, size: 18, color: p.ink)),
+        square(tooltip: 'Email', url: 'mailto:${Profile.email}', child: Icon(Icons.mail_outline, size: 18, color: p.ink)),
+        if (Profile.github.isNotEmpty)
+          square(tooltip: 'GitHub', url: Profile.github, child: Icon(Icons.code, size: 18, color: p.ink)),
+      ],
+    );
+
+    final message = Text.rich(
+      TextSpan(children: [
+        TextSpan(text: 'Let’s work together. ', style: TextStyle(fontWeight: FontWeight.w800, color: p.ink)),
+        TextSpan(text: 'Open to Flutter roles and product work.', style: TextStyle(color: p.muted)),
       ]),
+      style: const TextStyle(fontSize: 18, height: 1.4),
     );
 
     return Container(
-      padding: EdgeInsets.all(compact ? 28 : 48),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       decoration: BoxDecoration(
-        color: p.band,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: p.band == _Palette.dark.band ? p.border : Colors.transparent),
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.border),
       ),
       child: LayoutBuilder(builder: (context, c) {
-        if (c.maxWidth < 760) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [info, const SizedBox(height: 32), form]);
+        if (c.maxWidth < 860) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [message, const SizedBox(height: 16), actions]);
         }
-        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: info),
-          const SizedBox(width: 40),
-          Expanded(child: form),
-        ]);
+        return Row(children: [Expanded(child: message), const SizedBox(width: 24), actions]);
       }),
     );
   }
