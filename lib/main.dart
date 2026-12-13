@@ -8,7 +8,10 @@ part 'project_detail_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Clean web URLs: /project/h2t-driver instead of /#/project/h2t-driver.
   usePathUrlStrategy();
+  // Load the font weights before the first frame so text is measured with the
+  // final font (avoids a font swap and cards being sized for the fallback font).
   try {
     await GoogleFonts.pendingFonts([
       for (final w in [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700, FontWeight.w800])
@@ -75,7 +78,7 @@ const _jobs = [
 const _toolkit = [
   'Flutter', 'Dart', 'Flutter Web / PWA', 'GetX', 'BLoC', 'Provider', 'Clean Architecture', 'MVC / MVP',
   'REST APIs', 'Firebase', 'FCM', 'MySQL', 'SQLite', 'Google Maps', 'Mapbox', 'GPS & Geofencing',
-  'Stripe', 'Method Channels', 'Tuya SDK', 'Git', 'Play Console', 'App Store Connect',
+  'Stripe', 'PayPal', 'Google Ads', 'Subscriptions', 'In-app purchases', 'Method Channels', 'Tuya SDK', 'Git', 'Play Console', 'App Store Connect',
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -236,7 +239,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                     key: _keys['top'],
                     child: _Hero(onWork: () => _scrollTo('work'), onResume: _openResume),
                   ),
-                  const _CompaniesStrip(),
+                  _CompaniesStrip(onCompany: () => _scrollTo('experience')),
                   SizedBox(height: sectionGap),
                   _Section(
                     key: _keys['services'],
@@ -314,7 +317,7 @@ class _Constrained extends StatelessWidget {
   }
 }
 
-/// Lays children out in equal-width, equal-height columns that wrap as space shrinks.
+/// Lays children out in equal-width columns that wrap as space shrinks.
 class _ResponsiveGrid extends StatelessWidget {
   static const double spacing = 20;
   final double minItemWidth;
@@ -333,7 +336,8 @@ class _ResponsiveGrid extends StatelessWidget {
           cells.add(Expanded(child: i + j < children.length ? children[i + j] : const SizedBox()));
         }
         if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
-        rows.add(IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: cells)));
+        // No IntrinsicHeight: on web it under-measures wrapped text and clips the tallest card.
+        rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: cells));
       }
       return Column(children: rows);
     });
@@ -577,7 +581,7 @@ class _Hero extends StatelessWidget {
       const SizedBox(height: 32),
       Wrap(spacing: 12, runSpacing: 12, children: [
         _PrimaryButton('View case studies', onWork),
-        _SecondaryButton('Download résumé', onResume, icon: Icons.download_rounded),
+        _SecondaryButton('Download CV', onResume, icon: Icons.download_rounded),
       ]),
     ]);
 
@@ -647,7 +651,9 @@ class _ProfileCard extends StatelessWidget {
 }
 
 class _CompaniesStrip extends StatelessWidget {
-  const _CompaniesStrip();
+  /// Tapping a company name scrolls to the Experience section.
+  final VoidCallback onCompany;
+  const _CompaniesStrip({required this.onCompany});
   @override
   Widget build(BuildContext context) {
     final p = _Palette.of(context);
@@ -656,15 +662,27 @@ class _CompaniesStrip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 28),
       decoration: BoxDecoration(border: Border(top: BorderSide(color: p.border), bottom: BorderSide(color: p.border))),
       child: Wrap(
-        spacing: 48,
-        runSpacing: 16,
+        spacing: 32,
+        runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text('COMPANIES I’VE WORKED WITH',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 1, color: p.subtle)),
-          Text('Unitas Pro', style: company),
-          Text('Apptechies', style: company),
-          Text('Webgarh Solutions', style: company),
+          for (final name in const ['Unitas Pro', 'Apptechies', 'Webgarh Solutions'])
+            Tooltip(
+              message: 'See my experience at $name',
+              child: TextButton(
+                onPressed: onCompany,
+                style: TextButton.styleFrom(
+                  foregroundColor: p.subtle,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                ).copyWith(
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                      (s) => s.contains(WidgetState.hovered) || s.contains(WidgetState.focused) ? p.accent : p.subtle),
+                ),
+                child: Text(name, style: company.copyWith(color: null)),
+              ),
+            ),
         ],
       ),
     );
@@ -747,23 +765,26 @@ class _CaseCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       onTap: () => Navigator.of(context).pushNamed('/project/${project.slug}'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Device illustration. Swap for a real screenshot when available.
+        // Phone frame showing the first store screenshot (or the icon as a fallback).
         Container(
-          height: 150,
+          height: 210,
           color: p.accentSoft,
           alignment: Alignment.bottomCenter,
           child: Container(
-            width: 92, height: 124,
+            width: 132, height: 184,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: p.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               border: Border(
                 top: BorderSide(color: p.ink, width: 5),
                 left: BorderSide(color: p.ink, width: 5),
                 right: BorderSide(color: p.ink, width: 5),
               ),
             ),
-            child: Icon(project.icon, color: p.accent, size: 34),
+            child: project.screenshots.isNotEmpty
+                ? Image.asset(project.screenshots.first, fit: BoxFit.cover, alignment: Alignment.topCenter)
+                : Icon(project.icon, color: p.accent, size: 34),
           ),
         ),
         Padding(
