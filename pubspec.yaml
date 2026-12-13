@@ -22,7 +22,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/resume.pdf
+    - assets/updated_Cv.pdf
     - assets/projects/h2t_admin/
     - assets/projects/h2t_driver/
     - assets/projects/united_corporate_cars/
