@@ -574,18 +574,6 @@ class _NavBar extends StatelessWidget {
         icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
       ),
       if (wide) ...[
-        const SizedBox(width: 8),
-        // FilledButton(
-        //   onPressed: () => onNavigate('contact'),
-        //   style: FilledButton.styleFrom(
-        //     backgroundColor: p.ink,
-        //     foregroundColor: p.surface,
-        //     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        //     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        //     textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-        //   ),
-        //   child: const Text('Book a call'),
-        ),
       ] else
         PopupMenuButton<String>(
           tooltip: 'Menu',
