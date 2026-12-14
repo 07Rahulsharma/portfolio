@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -331,18 +332,75 @@ class _ResponsiveGrid extends StatelessWidget {
       final cols = ((c.maxWidth + spacing) / (minItemWidth + spacing)).floor().clamp(1, children.length);
       final rows = <Widget>[];
       for (var i = 0; i < children.length; i += cols) {
-        final cells = <Widget>[];
-        for (var j = 0; j < cols; j++) {
-          if (j > 0) cells.add(SizedBox(width: spacing));
-          cells.add(Expanded(child: i + j < children.length ? children[i + j] : const SizedBox()));
-        }
+        final cells = [for (var j = 0; j < cols; j++) i + j < children.length ? children[i + j] : const SizedBox()];
         if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
         // No IntrinsicHeight: on web it under-measures wrapped text and clips the tallest card.
-        rows.add(Row(crossAxisAlignment: CrossAxisAlignment.start, children: cells));
+        // _EqualHeightRow does a real layout pass instead, then stretches every cell to the tallest.
+        rows.add(_EqualHeightRow(spacing: spacing, children: cells));
       }
-      return Column(children: rows);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
     });
   }
+}
+
+/// Equal-width cells in one row, all as tall as the tallest cell.
+/// Pass 1 lays each cell out at its natural height; pass 2 re-lays them with that max height, tight.
+class _EqualHeightRow extends MultiChildRenderObjectWidget {
+  final double spacing;
+  const _EqualHeightRow({required this.spacing, required super.children});
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderEqualHeightRow(spacing);
+  @override
+  void updateRenderObject(BuildContext context, _RenderEqualHeightRow renderObject) => renderObject.spacing = spacing;
+}
+
+class _EqualHeightParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEqualHeightRow extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _EqualHeightParentData>, RenderBoxContainerDefaultsMixin<RenderBox, _EqualHeightParentData> {
+  _RenderEqualHeightRow(this._spacing);
+  double _spacing;
+  set spacing(double v) {
+    if (v == _spacing) return;
+    _spacing = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EqualHeightParentData) child.parentData = _EqualHeightParentData();
+  }
+
+  @override
+  void performLayout() {
+    final n = childCount;
+    if (n == 0) {
+      size = constraints.smallest;
+      return;
+    }
+    final cellWidth = ((constraints.maxWidth - _spacing * (n - 1)) / n).clamp(0.0, double.infinity);
+    var maxHeight = 0.0;
+    var child = firstChild;
+    while (child != null) {
+      child.layout(BoxConstraints.tightFor(width: cellWidth), parentUsesSize: true);
+      if (child.size.height > maxHeight) maxHeight = child.size.height;
+      child = childAfter(child);
+    }
+    var x = 0.0;
+    child = firstChild;
+    while (child != null) {
+      child.layout(BoxConstraints.tight(Size(cellWidth, maxHeight)));
+      (child.parentData! as _EqualHeightParentData).offset = Offset(x, 0);
+      x += cellWidth + _spacing;
+      child = childAfter(child);
+    }
+    size = constraints.constrain(Size(constraints.maxWidth, maxHeight));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
 }
 
 /// White card with a 1px border; optionally lifts on hover.
@@ -765,7 +823,8 @@ class _CaseCard extends StatelessWidget {
       hoverable: true,
       padding: EdgeInsets.zero,
       onTap: () => Navigator.of(context).pushNamed('/project/${project.slug}'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // spaceBetween (not Spacer): natural height when unbounded, link pinned to the bottom when stretched.
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         // Phone frame showing the first store screenshot (or the icon as a fallback).
         Container(
           height: 210,
@@ -790,7 +849,7 @@ class _CaseCard extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${project.company} · ${project.role}', style: TextStyle(fontSize: 13, color: p.subtle)),
             const SizedBox(height: 6),
@@ -799,9 +858,11 @@ class _CaseCard extends StatelessWidget {
             Text(project.description, style: TextStyle(fontSize: 15, height: 1.6, color: p.muted)),
             const SizedBox(height: 16),
             Text(project.stack.join(' · '), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.accent)),
-            const SizedBox(height: 18),
-            Text('View case study →', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.ink)),
           ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Text('View case study →', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.ink)),
         ),
       ]),
     );
