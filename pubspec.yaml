@@ -22,7 +22,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/Rahul_Sharma_Flutter_Developer_CV.pdf
+    - assets/Rahul_Sharma_CV_Updated_New_Photo.pdf
     - assets/projects/h2t_admin/
     - assets/projects/h2t_driver/
     - assets/projects/united_corporate_cars/
