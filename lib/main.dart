@@ -1,3 +1,6 @@
+import 'dart:js_interop';
+import 'dart:ui_web' as ui_web;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
@@ -7,6 +10,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 part 'projects.dart';
 part 'project_detail_page.dart';
+
+@JS('document.baseURI')
+external String get _documentBaseUri;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -195,7 +201,11 @@ class _PortfolioHomeState extends State<PortfolioHome> {
     if (await canLaunchUrl(uri)) await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  void _openResume() => _open(Uri.base.resolve('/assets/assets/Rahul_Sharma_Flutter_Developer_CV.pdf').toString());
+  // Resolve against the page's <base href> (e.g. /my-repo/ on GitHub Pages),
+  // not the site root or the current route, so it works on any sub-path.
+  void _openResume() => _open(Uri.parse(_documentBaseUri)
+      .resolve(ui_web.assetManager.getAssetUrl('assets/Rahul_Sharma_CV_Updated_New_Photo.pdf'))
+      .toString());
 
   void _scrollTo(String id) {
     final target = _keys[id]?.currentContext;
